@@ -1,8 +1,8 @@
 # <img src="custom_components/ikuai_connect/brand/icon.png" width="64"> iKuai Connect for Home Assistant
 
 [![Release](https://img.shields.io/github/v/release/PraxiGEN/ha_ikuai_connect)](https://github.com/PraxiGEN/ha_ikuai_connect/releases)
-[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/PraxiGENha_ikuai_connect/blob/main/LICENSE)
-[![HACS Custom](https://img.shields.io/badge/HACS-Custom-orange.svg)](https://github.com/hacs/integration)
+[![License](https://img.shields.io/badge/License-MIT-yellow.svg)](https://github.com/PraxiGEN/ha_ikuai_connect/blob/main/LICENSE)
+[![Marketplace](https://img.shields.io/badge/Marketplace-Available-blue.svg)](https://www.hacs.xyz/docs/marketplace/)
 
 ## iKuai Connect 是专为 Home Assistant 打造的爱快（iKuai）路由器深度集成插件。不同于传统的网页模拟登录，本项目完全基于 **iKuai OpenAPI 3.1 (v4.0接口)** 构建，提供极速、稳定且安全的网络监控与自动化体验。
 
@@ -26,27 +26,32 @@
   
 ## 📦 安装
 
-### 通过HACS安装（推荐）
+### 通过自定义存储库添加（推荐）
 
-1. 在HACS的"集成"部分，点击右上角的三点菜单
-2. 选择"自定义存储库"
-3. 在存储库字段输入：
-   ```yaml
-   https://github.com/PraxiGEN/ha_ikuai_connect
-   ```
-4. 类别选择"集成"
-5. 点击"添加"保存
-6. 在HACS中找到"ikuai_connect"集成并点击安装
-7. 重启Home Assistant
+> 自 Home Assistant **2026.11** 起，HACS 已内置为系统自带的 **市场（Marketplace）**，位于 **设置 > 市场**；2026.9 / 2026.10 请先独立安装 [HACS](https://www.hacs.xyz/)。
 
-### 手动安装
+**操作步骤：**
 
-1. 下载最新的:
-   ```yaml
-   https://github.com/PraxiGEN/ha_ikuai_connect
-   ```
-2. 解压并将`ikuai_connect`文件夹放入Home Assistant的`custom_components`目录
-3. 重启Home Assistant
+1. 打开 Home Assistant，进入 **设置 > 市场**，点击右上角 **⋮ 菜单 > 自定义存储库**
+2. 仓库地址填入：
+```yaml
+https://github.com/PraxiGEN/ha_ikuai_connect
+```
+3. 类别选择 **集成（Integration）**，点击 **添加**
+4. 回到市场搜索 **“iKuai Connect”**，进入详情页点击 **安装**
+5. 安装完成后进入配置向导，填写路由器 **接入地址**（须为 HTTPS，如 `https://10.10.10.1`）、**个人 API 令牌（Token）** 与 **连接名称**（用于区分多台路由器）
+
+> 安装或更新后仅在 Home Assistant 提示时重启。
+
+### 手动安装（离线/无市场环境）
+
+1. 下载最新的 Release：
+```yaml
+https://github.com/PraxiGEN/ha_ikuai_connect/releases
+```
+2. 解压并将 `custom_components/ikuai_connect` 文件夹放入 Home Assistant 的 `custom_components` 目录
+3. 重启 Home Assistant
+4. 前往 **设置 > 设备与服务 > 添加集成**，搜索 **iKuai Connect** 完成配置
 
 ## 📖 文档导航
 - [🚀 详细配置与使用教程 (DOCS.md)](md/DOCS.md)
