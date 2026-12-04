@@ -105,9 +105,12 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             users = sysinfo.get("online_user", {})
             stream = sysinfo.get("stream", {})
 
-            #获取爱快硬件唯一的 gwid
+            # gwid 是 uid 唯一来源，entry_id 回退会随其变更触发实体重建
             if not self.gwid:
-                self.gwid = sysinfo.get("gwid") or self.config_entry.entry_id
+                gwid = sysinfo.get("gwid")
+                if not gwid:
+                    raise UpdateFailed("未获取到 gwid，拒绝以 entry_id 作为 uid 前缀，避免实体重建")
+                self.gwid = gwid
 
             # ---WAN IPv4 提取（汇总所有在线 WAN 拨号线路的 IP，适配多拨/多 WAN）---
             iface_check_list = iface_status_res.get("iface_check", []) if isinstance(iface_status_res, dict) else []
