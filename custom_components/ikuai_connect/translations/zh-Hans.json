@@ -209,7 +209,11 @@
       "disk_total_capacity": { 
         "name": "物理总容量",
         "state_attributes": {
-          "base_info": { "name": "磁盘基础信息" }
+          "model": { "name": "硬盘型号" },
+          "disk": { "name": "磁盘名称" },
+          "system": { "name": "系统磁盘" },
+          "type": { "name": "分区表类型" },
+          "block_size": { "name": "块大小" }
         }
       },  
       "disk_usage_rate": { "name": "综合使用率" },
@@ -239,7 +243,17 @@
       "create_backup": { "name": "立即备份系统配置" }
     },
     "event": { 
-      "message_center": { "name": "系统消息通知" },
+      "message_center": {
+        "name": "系统消息通知",
+        "state_attributes": {
+          "detail": { "name": "详情" },
+          "status": {
+            "name": "状态",
+            "state": { "read": "已读", "unread": "未读" }
+          },
+          "id": { "name": "ID" }
+        }
+      },
       "terminal_presence_log": { 
         "name": "终端上下线记录",
         "state_attributes": {
@@ -283,7 +297,7 @@
           "ap_name": { "name": "接入点" },
           "action":{ "name": "事件", "state":{ "login": "登录", "logout": "退出" }},
           "reason": { "name": "状态" },
-          "time": { "name": "记录时间" }
+          "id": { "name": "ID" }
         }
       },
       "system_log": {
