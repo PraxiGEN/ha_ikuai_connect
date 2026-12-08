@@ -209,7 +209,11 @@
       "disk_total_capacity": {
         "name": "Total Disk Capacity",
         "state_attributes": {
-          "base_info": { "name": "Disk Base Info" }
+          "model": { "name": "Model" },
+          "disk": { "name": "Disk Name" },
+          "system": { "name": "System Disk" },
+          "type": { "name": "Partition Table Type" },
+          "block_size": { "name": "Block Size" }
         }
       },
       "disk_usage_rate": { "name": "Overall Usage Rate" },
@@ -239,7 +243,17 @@
       "create_backup": { "name": "Backup System Configuration Now" }
     },
     "event": {
-      "message_center": { "name": "System Message Notification" },
+      "message_center": {
+        "name": "System Message Notification",
+        "state_attributes": {
+          "detail": { "name": "Detail" },
+          "status": {
+            "name": "Status",
+            "state": { "read": "Read", "unread": "Unread" }
+          },
+          "id": { "name": "ID" }
+        }
+      },
       "terminal_presence_log": {
         "name": "Terminal Online and Offline Log",
         "state_attributes": {
@@ -283,7 +297,7 @@
           "ap_name": { "name": "Access Point" },
           "action": { "name": "Event", "state": { "login": "Login", "logout": "Logout" }},
           "reason": { "name": "Reason" },
-          "time": { "name": "Timestamp" }
+          "id": { "name": "ID" }
         }
       },
       "system_log": {
