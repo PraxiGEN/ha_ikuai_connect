@@ -33,17 +33,16 @@
 1. 进入 **设置 > 市场**（更早版本为 HACS 面板）。
 2. 点击右上角 **⋮ → 添加自定义仓库**。
 3. 填入 `https://github.com/PraxiGEN/ha_ikuai_connect`，类型选 **Integration（集成）**。
-4. 搜索 **iKuai Connect**，进入详情页点击安装，按提示重启 Home Assistant。
-
-安装完成后进入配置向导，填写 **连接名称**（用于区分多台路由器）、**接入地址**（须为 HTTPS，如 `https://10.10.10.1`）与 **个人 API 令牌（Token）**。
+4. 搜索 **iKuai Connect**，进入详情页点击安装。
 
 > 安装或更新后仅在 Home Assistant 提示时重启。
 
 ### 手动安装（离线 / 无市场环境）
 
-1. 从 [Releases](https://github.com/PraxiGEN/ha_ikuai_connect/releases) 下载最新的 `ikuai_connect.zip`，解压后将 `ikuai_connect` 文件夹放入 Home Assistant 的 `custom_components` 目录。
-2. 重启 Home Assistant。
-3. 前往 **设置 > 设备与服务 > 添加集成**，搜索 **iKuai Connect** 并完成配置向导。
+1. 从 [Releases](https://github.com/PraxiGEN/ha_ikuai_connect/releases) 下载最新的 `ikuai_connect.zip`。
+2. 解压后将 `ikuai_connect` 文件夹放入 Home Assistant 的 `custom_components` 目录。
+3. 重启 Home Assistant。
+4. 前往 **设置 > 设备与服务 > 添加集成**，搜索 **iKuai Connect** 并完成配置向导。
 
 ## 🔗 更多
 
