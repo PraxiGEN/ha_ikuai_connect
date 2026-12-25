@@ -40,6 +40,7 @@ from .const import (
 )
 from .helpers import extract_name_from_label, normalize_mac
 
+
 class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     """处理 iKuai Connect 的初次配置和重新配置."""
 
@@ -90,13 +91,28 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     break
 
             if not errors:
+                gwid: str | None = None
                 try:
                     api = IkuaiAPI(self.hass, host, token)
-                    await api.get_system_info()
+                    sys_res = await api.get_system_info()
+                    gwid = (
+                        sys_res.get("sysinfo", {}).get("gwid")
+                        if isinstance(sys_res, dict)
+                        else None
+                    )
+                    if not gwid:
+                        raise ValueError("未获取到 gwid，拒绝落库")
+                except IkuaiAuthError:
+                    errors["base"] = "invalid_auth"
+                except Exception:  # pylint: disable=broad-except
+                    errors["base"] = "cannot_connect"
 
-                    # 设置物理唯一 ID (基于 Host 地址)
-                    await self.async_set_unique_id(host.lower())
+                if not errors and gwid:
+                    # 以硬件 gwid 作为条目唯一 ID；AbortFlow 须在 try 外冒泡，不得被 except Exception 吞掉
+                    await self.async_set_unique_id(gwid)
                     self._abort_if_unique_id_configured()
+                    # 过渡期兼容尚未迁移的存量 host 条目防重
+                    self._async_abort_entries_match({CONF_HOST: host})
                     # 条目标题 = 主机地址（去协议前缀，保留端口以区分多实例）；名称落库供主设备名使用
                     return self.async_create_entry(
                         title=host.split("//")[-1],
@@ -107,10 +123,6 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_TRACKER_CONFIG: {},
                         },
                     )
-                except IkuaiAuthError:
-                    errors["base"] = "invalid_auth"
-                except Exception:  # pylint: disable=broad-except
-                    errors["base"] = "cannot_connect"
 
         return self.async_show_form(
             step_id="user",
@@ -166,7 +178,7 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def async_step_reauth_confirm(
         self, user_input: dict[str, Any] | None = None
     ) -> FlowResult:
-        """仅更新 token；host 沿用原条目，避免与 host.lower() 的 unique_id 冲突."""
+        """仅更新 token；host 沿用原条目，不涉及条目 unique_id."""
         errors: dict[str, str] = {}
         entry = self._get_reauth_entry()
 
@@ -202,6 +214,7 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     ) -> IkuaiOptionsFlowHandler:
         """获取选项流处理器."""
         return IkuaiOptionsFlowHandler()
+
 
 class IkuaiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
     """处理集成选项、终端追踪及高级参数."""
