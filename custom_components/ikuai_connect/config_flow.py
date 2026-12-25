@@ -29,7 +29,7 @@ from homeassistant.helpers.selector import (
     TextSelectorType,
 )
 
-from .api import IkuaiAPI
+from .api import IkuaiAPI, IkuaiAuthError
 from .const import (
     CONF_OFFLINE_GRACE_PERIOD,
     CONF_TRACKER_CONFIG,
@@ -107,6 +107,8 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                             CONF_TRACKER_CONFIG: {},
                         },
                     )
+                except IkuaiAuthError:
+                    errors["base"] = "invalid_auth"
                 except Exception:  # pylint: disable=broad-except
                     errors["base"] = "cannot_connect"
 
@@ -138,6 +140,8 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                         CONF_TOKEN: token,
                     },
                 )
+            except IkuaiAuthError:
+                errors["base"] = "invalid_auth"
             except Exception:  # pylint: disable=broad-except
                 errors["base"] = "cannot_connect"
 
@@ -149,6 +153,44 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                     CONF_TOKEN: reconfig_entry.data[CONF_TOKEN],
                 },
                 is_reconfigure=True,
+            ),
+            errors=errors,
+        )
+
+    async def async_step_reauth(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """认证失效后的重新认证引导入口."""
+        return await self.async_step_reauth_confirm(user_input)
+
+    async def async_step_reauth_confirm(
+        self, user_input: dict[str, Any] | None = None
+    ) -> FlowResult:
+        """仅更新 token；host 沿用原条目，避免与 host.lower() 的 unique_id 冲突."""
+        errors: dict[str, str] = {}
+        entry = self._get_reauth_entry()
+
+        if user_input is not None:
+            token = user_input[CONF_TOKEN]
+            try:
+                api = IkuaiAPI(self.hass, entry.data[CONF_HOST], token)
+                await api.get_system_info()
+                return self.async_update_reload_and_abort(
+                    entry, data_updates={CONF_TOKEN: token}
+                )
+            except IkuaiAuthError:
+                errors["base"] = "invalid_auth"
+            except Exception:  # pylint: disable=broad-except
+                errors["base"] = "cannot_connect"
+
+        return self.async_show_form(
+            step_id="reauth_confirm",
+            data_schema=vol.Schema(
+                {
+                    vol.Required(CONF_TOKEN): TextSelector(
+                        TextSelectorConfig(type=TextSelectorType.PASSWORD)
+                    ),
+                }
             ),
             errors=errors,
         )
