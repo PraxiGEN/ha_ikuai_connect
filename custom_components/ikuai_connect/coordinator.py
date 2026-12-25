@@ -85,7 +85,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         """抓取并清洗数据."""
         try:
             # 异步并发抓取所有端点的数据（按 key 返回，无顺序耦合）
-            raw_results = await self.api.get_all_data()
+            raw_results = await self.api.async_get_all_data()
 
             # 认证失效必须在 _safe() 之前截获，否则会被降级为空数据、永远无法触发 reauth
             for result in raw_results.values():

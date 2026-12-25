@@ -47,7 +47,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     # ---获取流量排行---
     async def async_get_traffic_ranking(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get("device_id"))
-        res = await coordinator.api.get_client_traffic_summary()
+        res = await coordinator.api.async_get_client_traffic_summary()
         return {
             "total_flow_mb": round(res.get("terminal_total_flow", 0) / 1024 / 1024, 2),
             "devices": [
@@ -77,7 +77,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         if not ip:
             return {"error": "无法获取该设备的IP地址，请手动输入IP"}
 
-        res = await coordinator.api.get_client_protocol_stats(mac, ip)
+        res = await coordinator.api.async_get_client_protocol_stats(mac, ip)
 
         protocol_data = [
             {
@@ -97,7 +97,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     # ---查询离线历史---
     async def async_get_offline_history(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get("device_id"))
-        res = await coordinator.api.get_offline_history()
+        res = await coordinator.api.async_get_offline_history()
 
         raw_history = res.get("offline_data", [])
         history_list = []
@@ -143,14 +143,14 @@ async def async_setup_services(hass: HomeAssistant) -> None:
             "strategy": "day", "cycle_time": "all", "time": "00:00-23:59"
         }
 
-        await coordinator.api.add_mac_rule(payload)
+        await coordinator.api.async_add_mac_rule(payload)
         await coordinator.async_request_refresh()
 
     # ---删除 MAC 访问控制规则---
     async def async_delete_mac_rule(call: ServiceCall) -> None:
         coordinator = _get_coordinator(hass, call.data.get("device_id"))
         rule_id = call.data["rule_id"]
-        await coordinator.api.delete_mac_rule(rule_id)
+        await coordinator.api.async_delete_mac_rule(rule_id)
         await coordinator.async_request_refresh()
 
     # ---调用自定义 API（万能调用工具）---
@@ -162,7 +162,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
         timeout = call.data.get("timeout", 15)
         raw = call.data.get("return_raw", False)
         try:
-            return await coordinator.api.call_custom_api(
+            return await coordinator.api.async_call_custom_api(
                 method=method, path=path, params=params, timeout=timeout, raw=raw
             )
         except Exception as err:

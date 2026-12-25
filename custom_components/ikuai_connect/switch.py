@@ -102,12 +102,12 @@ class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """开启规则."""
-        await self.coordinator.api.toggle_mac_rule(int(self._rule_id), True)
+        await self.coordinator.api.async_toggle_mac_rule(int(self._rule_id), True)
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """关闭规则."""
-        await self.coordinator.api.toggle_mac_rule(int(self._rule_id), False)
+        await self.coordinator.api.async_toggle_mac_rule(int(self._rule_id), False)
         await self.coordinator.async_request_refresh()
 
     @property

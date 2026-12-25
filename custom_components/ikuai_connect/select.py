@@ -66,7 +66,7 @@ class IkuaiMacModeSelect(CoordinatorEntity[IkuaiCoordinator], SelectEntity):
         """更改路由器模式并执行乐观更新."""
         mode_code = MAC_ACL_MODES_REVERSE.get(option, 0)
         LOGGER.debug("正在切换 iKuai 访问控制模式至: %s (code: %s)", option, mode_code)
-        await self.coordinator.api.set_mac_mode(mode_code)
+        await self.coordinator.api.async_set_mac_mode(mode_code)
         if "security" in self.coordinator.data:
             self.coordinator.data["security"]["mac_mode_code"] = mode_code
         await self.coordinator.async_request_refresh()

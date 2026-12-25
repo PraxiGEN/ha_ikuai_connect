@@ -114,7 +114,7 @@ class IkuaiUpdateEntity(CoordinatorEntity[IkuaiCoordinator], UpdateEntity):
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
         """启动固件升级并刷新状态。"""
-        await self.coordinator.api.start_upgrade()
+        await self.coordinator.api.async_start_upgrade()
         await self.coordinator.async_request_refresh()
 
     def _handle_coordinator_update(self) -> None:

@@ -91,27 +91,27 @@ class IkuaiButton(CoordinatorEntity[IkuaiCoordinator], ButtonEntity):
         try:
             # 1. 调用 API 执行动作
             if action == "reboot_main":
-                await api.trigger_immediate_reboot()
+                await api.async_trigger_immediate_reboot()
             elif action == "check_upgrade":
-                await api.check_upgrade()
+                await api.async_check_upgrade()
             elif action == "backup":
-                await api.trigger_backup()
+                await api.async_trigger_backup()
 
             # 发送翻译后的系统通知
-            await self._send_notification(action)
+            await self._async_send_notification(action)
             # 针对异步耗时操作，后台延迟刷新数据（不阻塞按钮响应）
             if action in ["backup", "check_upgrade"]:
-                self.hass.async_create_task(self._delayed_refresh())
+                self.hass.async_create_task(self._async_delayed_refresh())
 
         except Exception as err:
             LOGGER.error("iKuai 按钮动作 [%s] 执行失败: %s", action, err)
 
-    async def _delayed_refresh(self) -> None:
+    async def _async_delayed_refresh(self) -> None:
         """后台延迟刷新数据."""
         await asyncio.sleep(2)
         await self.coordinator.async_request_refresh()
 
-    async def _send_notification(self, action: str) -> None:
+    async def _async_send_notification(self, action: str) -> None:
         """从翻译文件动态抓取消息并发送."""
         lang = self.hass.config.language
         # 抓取当前集成的所有通知类翻译
