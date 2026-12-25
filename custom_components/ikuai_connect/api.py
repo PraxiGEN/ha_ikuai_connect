@@ -395,7 +395,8 @@ class IkuaiAPI:
 
     async def start_upgrade(self) -> bool:
         """立即升级 (POST)"""
-        return await self.async_request("POST", "/api/v4.0/system/upgrade:start", json_data={"type": "system"})
+        await self.async_request("POST", "/api/v4.0/system/upgrade:start", json_data={"type": "system"})
+        return True
 
     async def trigger_immediate_reboot(self) -> bool:
         """创建一次性计划实现1分钟内重启."""
