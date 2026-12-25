@@ -26,6 +26,7 @@ UPDATE_DESCRIPTIONS: Final[tuple[UpdateEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IkuaiConfigEntry,
@@ -37,6 +38,7 @@ async def async_setup_entry(
         IkuaiUpdateEntity(coordinator, description)
         for description in UPDATE_DESCRIPTIONS
     )
+
 
 class IkuaiUpdateEntity(CoordinatorEntity[IkuaiCoordinator], UpdateEntity):
     """iKuai 固件更新实体。"""
@@ -114,7 +116,7 @@ class IkuaiUpdateEntity(CoordinatorEntity[IkuaiCoordinator], UpdateEntity):
         self, version: str | None, backup: bool, **kwargs: Any
     ) -> None:
         """启动固件升级并刷新状态。"""
-        await self.coordinator.api.start_upgrade()
+        await self.coordinator.api.async_start_upgrade()
         await self.coordinator.async_request_refresh()
 
     def _handle_coordinator_update(self) -> None:

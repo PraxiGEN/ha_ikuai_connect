@@ -55,23 +55,23 @@ _AUTH_ERROR_CODE = 3007                            # 实机实证：token 无效
 
 # 一轮全量采集的端点映射（key -> 业务方法名），system_info 置首以优先取槽
 _DATA_ENDPOINTS: tuple[tuple[str, str], ...] = (
-    ("system_info", "get_system_info"),
-    ("lan_devices", "get_lan_devices"),
-    ("wifi_stats", "get_wifi_stats"),
-    ("wifi_score", "get_wifi_score"),
-    ("v6_traffic", "get_v6_traffic"),
-    ("iface_status", "get_iface_status"),
-    ("message_center", "get_message_center"),
-    ("presence_logs", "get_presence_logs"),
-    ("ddns_logs", "get_ddns_logs"),
-    ("wireless_logs", "get_wireless_logs"),
-    ("system_logs", "get_system_logs"),
-    ("mac_mode", "get_mac_mode"),
-    ("mac_rules", "get_mac_rules"),
-    ("backup_list", "get_backup_list"),
-    ("upgrade_info", "get_upgrade_info"),
-    ("upgrade_status", "get_upgrade_status"),
-    ("disks", "get_disks"),
+    ("system_info", "async_get_system_info"),
+    ("lan_devices", "async_get_lan_devices"),
+    ("wifi_stats", "async_get_wifi_stats"),
+    ("wifi_score", "async_get_wifi_score"),
+    ("v6_traffic", "async_get_v6_traffic"),
+    ("iface_status", "async_get_iface_status"),
+    ("message_center", "async_get_message_center"),
+    ("presence_logs", "async_get_presence_logs"),
+    ("ddns_logs", "async_get_ddns_logs"),
+    ("wireless_logs", "async_get_wireless_logs"),
+    ("system_logs", "async_get_system_logs"),
+    ("mac_mode", "async_get_mac_mode"),
+    ("mac_rules", "async_get_mac_rules"),
+    ("backup_list", "async_get_backup_list"),
+    ("upgrade_info", "async_get_upgrade_info"),
+    ("upgrade_status", "async_get_upgrade_status"),
+    ("disks", "async_get_disks"),
 )
 
 
@@ -238,7 +238,7 @@ class IkuaiAPI:
 
         return await self._async_execute(method, endpoint, json_data, timeout, mode)
 
-    async def call_custom_api(
+    async def async_call_custom_api(
         self,
         method: str,
         path: str,
@@ -286,118 +286,119 @@ class IkuaiAPI:
         }
 
     # --- 基础监控类 (System Monitoring) ---
-    async def get_system_info(self) -> dict[str, Any]:
+    async def async_get_system_info(self) -> dict[str, Any]:
         """获取系统实时状态 (/api/v4.0/monitoring/system)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/system")
 
-    async def get_lan_devices(self) -> dict[str, Any]:
+    async def async_get_lan_devices(self) -> dict[str, Any]:
         """获取IPv4在线终端统计 (/api/v4.0/monitoring/clients-online)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/clients-online?limit=500")
 
-    async def get_wifi_stats(self) -> dict[str, Any]:
+    async def async_get_wifi_stats(self) -> dict[str, Any]:
         """获取无线AP统计 (/api/v4.0/monitoring/wireless-statistics)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/wireless-statistics")
 
-    async def get_wifi_score(self) -> dict[str, Any]:
+    async def async_get_wifi_score(self) -> dict[str, Any]:
         """获取无线网络评分 (/api/v4.0/monitoring/wireless-score)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/wireless-score")
 
-    async def get_v6_traffic(self) -> dict[str, Any]:
+    async def async_get_v6_traffic(self) -> dict[str, Any]:
         """获取IPv6线路详情 (/api/v4.0/monitoring/interfaces-traffic-v6)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/interfaces-traffic-v6")
 
     # --- 接口与流量类 (Network Interfaces) ---
-    async def get_iface_status(self) -> dict[str, Any]:
+    async def async_get_iface_status(self) -> dict[str, Any]:
         """获取线路状态监控 (/api/v4.0/monitoring/interfaces-status)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/interfaces-status")
 
     # --- 日志与事件类 (Logs & Events) ---
-    async def get_message_center(self) -> dict[str, Any]:
+    async def async_get_message_center(self) -> dict[str, Any]:
         """获取消息中心列表 (/api/v4.0/log/message-center)"""
         params = "limit=10&order=desc&order_by=id"
         return await self.async_request("GET", f"/api/v4.0/log/message-center?{params}")
 
-    async def get_presence_logs(self) -> dict[str, Any]:
+    async def async_get_presence_logs(self) -> dict[str, Any]:
         """获取终端上下线日志 (/api/v4.0/log/terminal-presence)"""
         params = "limit=10&order=desc&order_by=id"
         return await self.async_request("GET", f"/api/v4.0/log/terminal-presence?{params}")
 
-    async def get_ddns_logs(self) -> dict[str, Any]:
+    async def async_get_ddns_logs(self) -> dict[str, Any]:
         """获取动态域名日志 (GET /api/v4.0/log/ddns)."""
         params = "limit=10&order=desc&order_by=id"
         return await self.async_request("GET", f"/api/v4.0/log/ddns?{params}")
 
-    async def get_wireless_logs(self) -> dict[str, Any]:
+    async def async_get_wireless_logs(self) -> dict[str, Any]:
         """获取无线终端上下线日志 (GET /api/v4.0/log/wireless)."""
         params = "limit=10&order=desc&order_by=id"
         return await self.async_request("GET", f"/api/v4.0/log/wireless?{params}")
 
-    async def get_system_logs(self) -> dict[str, Any]:
+    async def async_get_system_logs(self) -> dict[str, Any]:
         """获取系统运行日志 (GET /api/v4.0/log/system)."""
         params = "limit=10&order=desc&order_by=id"
         return await self.async_request("GET", f"/api/v4.0/log/system?{params}")
 
     # --- 安全管理类 (Security) ---
-    async def get_mac_mode(self) -> dict[str, Any]:
+    async def async_get_mac_mode(self) -> dict[str, Any]:
         """获取全局MAC访问控制模式 (/api/v4.0/security/mac-mode)"""
         return await self.async_request("GET", "/api/v4.0/security/mac-mode")
 
-    async def get_mac_rules(self) -> dict[str, Any]:
+    async def async_get_mac_rules(self) -> dict[str, Any]:
         """获取MAC黑白名单策略列表 (/api/v4.0/security/mac-rules)"""
         return await self.async_request("GET", "/api/v4.0/security/mac-rules?limit=100")
 
     # --- 升级与备份类 (Upgrade & Backup) ---
-    async def get_backup_list(self) -> dict[str, Any]:
+    async def async_get_backup_list(self) -> dict[str, Any]:
         """获取备份信息 (/api/v4.0/system/backup)"""
         return await self.async_request("GET", "/api/v4.0/system/backup")
 
-    async def get_upgrade_info(self) -> dict[str, Any]:
+    async def async_get_upgrade_info(self) -> dict[str, Any]:
         """获取系统版本及更新详情 (/api/v4.0/system/upgrade)"""
         return await self.async_request("GET", "/api/v4.0/system/upgrade")
 
-    async def get_upgrade_status(self) -> dict[str, Any]:
+    async def async_get_upgrade_status(self) -> dict[str, Any]:
         """获取固件升级进度状态 (/api/v4.0/system/upgrade:status)"""
         return await self.async_request("GET", "/api/v4.0/system/upgrade:status")
 
     # --- 存储与维护类 (Storage & Maintenance) ---
-    async def get_disks(self) -> dict[str, Any]:
+    async def async_get_disks(self) -> dict[str, Any]:
         """获取系统磁盘信息 (/api/v4.0/system/disks)"""
         return await self.async_request("GET", "/api/v4.0/system/disks")
 
     # --- 服务支持查询接口 (Service Response Support) ---
-    async def get_client_traffic_summary(self) -> dict[str, Any]:
+    async def async_get_client_traffic_summary(self) -> dict[str, Any]:
         """获取终端当日流量统计排行 (/api/v4.0/monitoring/clients-traffic-summary)"""
         return await self.async_request("GET", "/api/v4.0/monitoring/clients-traffic-summary?limit=100")
 
-    async def get_client_protocol_stats(self, mac: str, ip: str) -> dict[str, Any]:
+    async def async_get_client_protocol_stats(self, mac: str, ip: str) -> dict[str, Any]:
         """获取指定终端的协议分类流量统计 (/api/v4.0/monitoring/clients/protocols)"""
         endpoint = f"/api/v4.0/monitoring/clients/protocols?mac={mac}&ip={ip}"
         return await self.async_request("GET", endpoint)
 
-    async def get_offline_history(self, limit: int = 20) -> dict[str, Any]:
+    async def async_get_offline_history(self, limit: int = 20) -> dict[str, Any]:
         """获取终端离线统计历史 (/api/v4.0/monitoring/clients-offline)"""
         params = f"limit={limit}&order=desc&order_by=logout_time&page=1"
         endpoint = f"/api/v4.0/monitoring/clients-offline?{params}"
         return await self.async_request("GET", endpoint)
 
     # --- 执行动作 (Control Actions) ---
-    async def trigger_backup(self) -> bool:
+    async def async_trigger_backup(self) -> bool:
         """立即执行备份 (POST)"""
         await self.async_request("POST", "/api/v4.0/system/backup")
         self._cache.pop("/api/v4.0/system/backup", None)
         return True
 
-    async def check_upgrade(self) -> bool:
+    async def async_check_upgrade(self) -> bool:
         """发起版本检测 (POST)"""
         await self.async_request("POST", "/api/v4.0/system/upgrade:check")
         self._cache.pop("/api/v4.0/system/upgrade", None)
         return True
 
-    async def start_upgrade(self) -> bool:
+    async def async_start_upgrade(self) -> bool:
         """立即升级 (POST)"""
-        return await self.async_request("POST", "/api/v4.0/system/upgrade:start", json_data={"type": "system"})
+        await self.async_request("POST", "/api/v4.0/system/upgrade:start", json_data={"type": "system"})
+        return True
 
-    async def trigger_immediate_reboot(self) -> bool:
+    async def async_trigger_immediate_reboot(self) -> bool:
         """创建一次性计划实现1分钟内重启."""
         tz = ZoneInfo("Asia/Shanghai")
         now = datetime.now(tz)
@@ -411,33 +412,33 @@ class IkuaiAPI:
         await self.async_request("POST", "/api/v4.0/system/reboot-schedules", json_data=payload)
         return True
 
-    async def set_mac_mode(self, mode_code: int) -> bool:
+    async def async_set_mac_mode(self, mode_code: int) -> bool:
         """设置黑白名单模式 (PUT)"""
         await self.async_request("PUT", "/api/v4.0/security/mac-mode", json_data={"acl_mac": mode_code})
         self._cache.pop("/api/v4.0/security/mac-mode", None)
         return True
 
-    async def toggle_mac_rule(self, rule_id: int, enabled: bool) -> bool:
+    async def async_toggle_mac_rule(self, rule_id: int, enabled: bool) -> bool:
         """开关指定MAC规则 (PATCH)"""
         payload = {"enabled": "yes" if enabled else "no"}
         await self.async_request("PATCH", f"/api/v4.0/security/mac-rules/{rule_id}", json_data=payload)
         self._cache.pop("/api/v4.0/security/mac-rules?limit=100", None)
         return True
 
-    async def add_mac_rule(self, payload: dict[str, Any]) -> dict[str, Any]:
+    async def async_add_mac_rule(self, payload: dict[str, Any]) -> dict[str, Any]:
         """创建MAC规则 (POST)"""
         res = await self.async_request("POST", "/api/v4.0/security/mac-rules", json_data=payload)
         self._cache.pop("/api/v4.0/security/mac-rules?limit=100", None)
         return res
 
-    async def delete_mac_rule(self, rule_id: int) -> bool:
+    async def async_delete_mac_rule(self, rule_id: int) -> bool:
         """彻底删除MAC规则 (DELETE)"""
         await self.async_request("DELETE", f"/api/v4.0/security/mac-rules/{rule_id}")
         self._cache.pop("/api/v4.0/security/mac-rules?limit=100", None)
         return True
 
     # --- 核心调度器：一次并发调度，按 key 返回 ---
-    async def get_all_data(self) -> dict[str, Any]:
+    async def async_get_all_data(self) -> dict[str, Any]:
         """一次 gather 全端点，仍由 Semaphore(3) 限流；按 key 返回避免顺序耦合."""
         coros = [getattr(self, method_name)() for _, method_name in _DATA_ENDPOINTS]
         results = await asyncio.gather(*coros, return_exceptions=True)

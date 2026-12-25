@@ -94,7 +94,7 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 gwid: str | None = None
                 try:
                     api = IkuaiAPI(self.hass, host, token)
-                    sys_res = await api.get_system_info()
+                    sys_res = await api.async_get_system_info()
                     gwid = (
                         sys_res.get("sysinfo", {}).get("gwid")
                         if isinstance(sys_res, dict)
@@ -143,7 +143,7 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
             try:
                 api = IkuaiAPI(self.hass, host, token)
-                await api.get_system_info()
+                await api.async_get_system_info()
                 return self.async_update_reload_and_abort(
                     reconfig_entry,
                     data={
@@ -186,7 +186,7 @@ class IkuaiConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             token = user_input[CONF_TOKEN]
             try:
                 api = IkuaiAPI(self.hass, entry.data[CONF_HOST], token)
-                await api.get_system_info()
+                await api.async_get_system_info()
                 return self.async_update_reload_and_abort(
                     entry, data_updates={CONF_TOKEN: token}
                 )
@@ -321,13 +321,13 @@ class IkuaiOptionsFlowHandler(config_entries.OptionsFlowWithReload):
             if api is None:
                 raise RuntimeError("集成尚未完成加载，且无法从配置条目读取凭据")
             # 1) 在线终端（必选源，失败直接报错）
-            online_res = await api.get_lan_devices()
+            online_res = await api.async_get_lan_devices()
             online_list = online_res.get("data", [])
 
             # 2) 近期离线终端（补充源，失败不阻断扫描，仅回退到在线列表）
             offline_list: list[dict[str, Any]] = []
             try:
-                offline_res = await api.get_offline_history(limit=200)
+                offline_res = await api.async_get_offline_history(limit=200)
                 offline_list = offline_res.get("offline_data", [])
             except Exception as err:  # pylint: disable=broad-except
                 LOGGER.warning("离线终端扫描失败，仅使用在线列表: %s", err)

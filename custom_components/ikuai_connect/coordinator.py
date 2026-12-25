@@ -40,6 +40,27 @@ def _bytes_to_gb(value: Any) -> float | None:
         return None
 
 
+def _to_int(value: Any, default: int = 0) -> int:
+    """宽松转 int：None/空串/非法值返回默认值，避免单字段拖垮整轮刷新."""
+    try:
+        return int(value)
+    except (TypeError, ValueError):
+        try:
+            return int(float(value))
+        except (TypeError, ValueError):
+            return default
+
+
+def _to_float(value: Any, default: float = 0.0) -> float:
+    """宽松转 float：自动去除百分号，非法值返回默认值."""
+    if isinstance(value, str):
+        value = value.replace("%", "")
+    try:
+        return float(value)
+    except (TypeError, ValueError):
+        return default
+
+
 class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """处理 OpenAPI 数据清洗."""
 
@@ -58,12 +79,13 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         self.last_system_log_id = None
         self._hostname = "iKuai"
         self._last_seen: dict[str, float] = {}
+        self._seen_msg_sigs: dict[str, None] = {}  # 消息签名（dict 保序，裁剪留最近）
 
     async def _async_update_data(self) -> dict[str, Any]:
         """抓取并清洗数据."""
         try:
             # 异步并发抓取所有端点的数据（按 key 返回，无顺序耦合）
-            raw_results = await self.api.get_all_data()
+            raw_results = await self.api.async_get_all_data()
 
             # 认证失效必须在 _safe() 之前截获，否则会被降级为空数据、永远无法触发 reauth
             for result in raw_results.values():
@@ -118,7 +140,9 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 self.gwid = gwid
 
             # ---WAN IPv4 提取（汇总所有在线 WAN 拨号线路的 IP，适配多拨/多 WAN）---
-            iface_check_list = iface_status_res.get("iface_check", []) if isinstance(iface_status_res, dict) else []
+            iface_check_list = (
+                (iface_status_res.get("iface_check") or []) if isinstance(iface_status_res, dict) else []
+            )
             wan_v4_list = []
             for check in iface_check_list:
                 ip = check.get("ip_addr")
@@ -127,32 +151,34 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             wan_v4_ip = ", ".join(wan_v4_list) if wan_v4_list else "Disconnected"
 
             # ---IPv6 流量与连接数汇总 ---
-            v6_data_list = v6_res.get("data", []) if isinstance(v6_res, dict) else []
+            v6_data_list = (v6_res.get("data") or []) if isinstance(v6_res, dict) else []
             # 分口 IPv6 映射，供接口设备生成 WAN IPv6 传感器
             v6_by_iface = {item.get("interface"): item for item in v6_data_list if isinstance(item, dict)}
             v6_total = {"up": 0, "down": 0, "t_up": 0, "t_down": 0, "conn": 0}
             for v6_item in v6_data_list:
-                v6_total["up"] += int(v6_item.get("upload", 0))
-                v6_total["down"] += int(v6_item.get("download", 0))
-                v6_total["t_up"] += int(v6_item.get("total_upload", 0))
-                v6_total["t_down"] += int(v6_item.get("total_download", 0))
-                v6_total["conn"] += int(v6_item.get("conn", 0))
+                if not isinstance(v6_item, dict):
+                    continue
+                v6_total["up"] += _to_int(v6_item.get("upload", 0))
+                v6_total["down"] += _to_int(v6_item.get("download", 0))
+                v6_total["t_up"] += _to_int(v6_item.get("total_upload", 0))
+                v6_total["t_down"] += _to_int(v6_item.get("total_download", 0))
+                v6_total["conn"] += _to_int(v6_item.get("conn", 0))
 
             # ---构建 processed_sys (主设备) ---
             processed_sys = {
-                "cpu_load": float(sysinfo.get("cpu", ["0%"])[0].replace("%", "")),
-                "memory_usage": float(mem.get("used", "0%").replace("%", "")),
+                "cpu_load": _to_float((sysinfo.get("cpu") or ["0%"])[0]),
+                "memory_usage": _to_float(mem.get("used", "0%")),
                 # 内存字段 API 返回单位为 KB，统一转换为 MB
                 "memory_detail": {
                     k: _kb_to_mb(mem.get(k))
                     for k in ("total", "available", "free", "cached", "buffers")
                 },
-                "uptime": int(sysinfo.get("uptime", 0)),
-                "temperature": float(sysinfo.get("cputemp", [0])[0]) if sysinfo.get("cputemp") else 0.0,
+                "uptime": _to_int(sysinfo.get("uptime", 0)),
+                "temperature": _to_float((sysinfo.get("cputemp") or [0])[0]),
                 "ver_string": ver_string,
                 "verinfo": verinfo,
                 "wan_ip_v4": wan_v4_ip,
-                "online_users": int(users.get("count", 0)),
+                "online_users": _to_int(users.get("count", 0)),
                 "online_user_detail": {
                     # 爱快实际字段为 count_wired/count_2g/count_5g/count_wireless
                     "count_wired": users.get("count_wired"),
@@ -160,13 +186,13 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "count_5g": users.get("count_5g"),
                     "count_wireless": users.get("count_wireless"),
                 },
-                "connection_count": int(stream.get("connect_num", 0)),
+                "connection_count": _to_int(stream.get("connect_num", 0)),
                 "connect_detail": {
                     "tcp": stream.get("tcp_connect_num"), "udp": stream.get("udp_connect_num"),
                     "icmp": stream.get("icmp_connect_num"), "ipv6": v6_total["conn"]
                 },
-                "upload": int(stream.get("upload", 0)), "download": int(stream.get("download", 0)),
-                "total_up": int(stream.get("total_up", 0)), "total_down": int(stream.get("total_down", 0)),
+                "upload": _to_int(stream.get("upload", 0)), "download": _to_int(stream.get("download", 0)),
+                "total_up": _to_int(stream.get("total_up", 0)), "total_down": _to_int(stream.get("total_down", 0)),
                 "v6_stats": {
                     # 实时速率接口 (interfaces-traffic-v6) 返回单位为 B/s，须经 B→KB→MB 两次 ÷1024 换算为 MB/s（复用 _kb_to_mb）
                     "upload_speed_v6": _kb_to_mb(_kb_to_mb(v6_total["up"])),
@@ -184,7 +210,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             wifi_score_data = wifi_score_res if isinstance(wifi_score_res, dict) else {}
             net_score = wifi_score_data.get("total_count_net_status", {})
             processed_sys.update({
-                "ap_online": int(ap_status.get("ap_online", 0)),
+                "ap_online": _to_int(ap_status.get("ap_online", 0)),
                 "wireless_detail": {
                     # AP 状态详情
                     "total_ap": ap_status.get("ap_count"),
@@ -211,8 +237,9 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # 拿到 API 当前实时在线的列表
             api_online_map = {}
             if isinstance(clients_res, dict):
-                for c in clients_res.get("data", []):
-                    if "mac" not in c: continue
+                for c in clients_res.get("data") or []:
+                    if not isinstance(c, dict) or "mac" not in c:
+                        continue
 
                     mac_l = normalize_mac(c["mac"])
 
@@ -251,16 +278,25 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # ---接口监控管理子设备---
             # ---处理接口监控 (Interfaces) ---
             processed_ifaces = {}
-            iface_stream_list = iface_status_res.get("iface_stream", []) if isinstance(iface_status_res, dict) else []
-            iface_check_list = iface_status_res.get("iface_check", []) if isinstance(iface_status_res, dict) else []
-            check_by_iface = {i.get("interface"): i for i in iface_check_list}
+            iface_stream_list = (
+                (iface_status_res.get("iface_stream") or []) if isinstance(iface_status_res, dict) else []
+            )
+            iface_check_list = (
+                (iface_status_res.get("iface_check") or []) if isinstance(iface_status_res, dict) else []
+            )
+            check_by_iface = {
+                i.get("interface"): i for i in iface_check_list if isinstance(i, dict)
+            }
             # 父口 → 子线路映射，用于聚合父口（如 wan1）的在线状态推导
             parent_to_children = {}
             for c in iface_check_list:
-                parent_to_children.setdefault(c.get("parent_interface"), []).append(c)
+                if isinstance(c, dict):
+                    parent_to_children.setdefault(c.get("parent_interface"), []).append(c)
 
             for s in iface_stream_list:
-                logic_name = s.get("interface")
+                if not isinstance(s, dict):
+                    continue
+                logic_name = s.get("interface") or ""
                 chk = check_by_iface.get(logic_name)
                 v6 = v6_by_iface.get(logic_name)
                 if chk is not None:
@@ -277,8 +313,10 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     is_wan_line = False
                 processed_ifaces[logic_name] = {
                     "ip": s.get("ip_addr") if s.get("ip_addr") not in ("--", None) else "",
-                    "upload_speed": int(s.get("upload", 0)), "download_speed": int(s.get("download", 0)),
-                    "total_up": int(s.get("total_up", 0)), "total_down": int(s.get("total_down", 0)),
+                    "upload_speed": _to_int(s.get("upload", 0)),
+                    "download_speed": _to_int(s.get("download", 0)),
+                    "total_up": _to_int(s.get("total_up", 0)),
+                    "total_down": _to_int(s.get("total_down", 0)),
                     # WAN 拨号状态：internet 字段为拨号协议类型（PPPOE/DHCP），非公网可达
                     "connected": connected,
                     "protocol": chk.get("internet") if chk else None,
@@ -292,11 +330,11 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     # 用于传感器平台按真实配置动态排除 IPv6 实体，兼容不同用户的网口拓扑。
                     "has_v6": isinstance(v6, dict),
                     # 分口 IPv6 流量（total 字段为字符串，需 int 化；无则返回 0）
-                    "v6_upload_speed": int(v6.get("upload", 0)) if isinstance(v6, dict) else 0,
-                    "v6_download_speed": int(v6.get("download", 0)) if isinstance(v6, dict) else 0,
-                    "v6_total_up": int(v6.get("total_upload") or 0) if isinstance(v6, dict) else 0,
-                    "v6_total_down": int(v6.get("total_download") or 0) if isinstance(v6, dict) else 0,
-                    "v6_conn": int(v6.get("conn", 0)) if isinstance(v6, dict) else 0,
+                    "v6_upload_speed": _to_int(v6.get("upload", 0)) if isinstance(v6, dict) else 0,
+                    "v6_download_speed": _to_int(v6.get("download", 0)) if isinstance(v6, dict) else 0,
+                    "v6_total_up": _to_int(v6.get("total_upload") or 0) if isinstance(v6, dict) else 0,
+                    "v6_total_down": _to_int(v6.get("total_download") or 0) if isinstance(v6, dict) else 0,
+                    "v6_conn": _to_int(v6.get("conn", 0)) if isinstance(v6, dict) else 0,
                 }
 
             # ---系统维护管理子设备---
@@ -347,36 +385,35 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if msg_res_data is None:
                 msg_res_data = msg_raw.get("results", {}).get("data", [])
             if msg_res_data:
-                if not hasattr(self, "_seen_msg_sigs"):
-                    self._seen_msg_sigs = set()
                 for m in msg_res_data:
                     sig = "|".join(str(m.get(k)) for k in ("type", "title", "detail"))
                     if sig not in self._seen_msg_sigs:
-                        self._seen_msg_sigs.add(sig)
+                        self._seen_msg_sigs[sig] = None
                         new_messages.append(m)
                 # 控制内存：仅保留最近 200 条签名
                 if len(self._seen_msg_sigs) > 200:
-                    self._seen_msg_sigs = set(list(self._seen_msg_sigs)[-100:])
+                    recent = list(self._seen_msg_sigs)[-100:]
+                    self._seen_msg_sigs = dict.fromkeys(recent)
 
             # ---安全管理子设备---
             # ---处理安全管理 (Security) ---
             processed_security = {
                 "mac_mode_code": mac_mode_res.get("acl_mac", 0) if isinstance(mac_mode_res, dict) else 0,
-                "mac_rules": {str(r["id"]): r for r in (mac_rules_res.get("data", []) if isinstance(mac_rules_res, dict) else []) if "id" in r}
+                "mac_rules": {str(r["id"]): r for r in (mac_rules_res.get("data") or [] if isinstance(mac_rules_res, dict) else []) if "id" in r}
             }
 
             # ---处理升级与备份 (Backup/Upgrade) ---
             # 备份列表中找最新的一个，提取文件名、大小、版本等信息
             latest_backup = {}
             if isinstance(backup_res, dict):
-                b_info = backup_res.get("backup_info", [])
+                b_info = backup_res.get("backup_info") or []
                 if b_info:
                     top = sorted(b_info, key=lambda x: x.get("timestamp", 0), reverse=True)[0]
                     latest_backup = {"latest_filename": top.get("filename"), "detail": {"backtype": top.get("backtype"), "filesize": top.get("filesize"), "version": top.get("version")}}
 
             # 升级信息中提取当前版本、最新版本、升级日志等，并根据状态码判断是否正在升级或可升级
-            up_data = up_info_res.get("data", {}) if isinstance(up_info_res, dict) else {}
-            up_stat_info = up_status_res.get("auto_upgrade", {}) if isinstance(up_status_res, dict) else {}
+            up_data = (up_info_res.get("data") or {}) if isinstance(up_info_res, dict) else {}
+            up_stat_info = (up_status_res.get("auto_upgrade") or {}) if isinstance(up_status_res, dict) else {}
             curr_ver = up_data.get("system_ver")
             new_ver = up_data.get("new_system_ver")
             # 新固件给升级状态字段加 auto_upgrade_ 前缀，旧字段仍需兼容。
@@ -404,15 +441,17 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # ---处理磁盘存储 (Storage) ---
             PURPOSE_MAP = {"0": "普通储存", "1": "有余繁星", "2": "视频缓存", "3": "行为记录", "4": "钉钉闪传"}
             processed_disks = {}
-            disk_raw = disks_res.get("data", []) if isinstance(disks_res, dict) else []
+            disk_raw = (disks_res.get("data") or []) if isinstance(disks_res, dict) else []
 
             for d in disk_raw:
+                if not isinstance(d, dict):
+                    continue
                 disk_id = d.get("disk")
                 total_bytes = 0
                 used_bytes = 0
                 partitions = []
 
-                for p in d.get("partition", []):
+                for p in d.get("partition") or []:
                     m = p.get("mounted") or {}
                     mt_total = int(m.get("mt_total") or 0)
                     mt_used = int(m.get("mt_used") or 0)

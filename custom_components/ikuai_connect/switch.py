@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .coordinator import IkuaiCoordinator
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -41,6 +42,7 @@ async def async_setup_entry(
     _async_manage_entities()
     entry.async_on_unload(coordinator.async_add_listener(_async_manage_entities))
 
+
 class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
     """动态 MAC 规则开关类."""
 
@@ -64,10 +66,10 @@ class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
     async def async_added_to_hass(self) -> None:
         """当实体被添加至系统时加载本地化语言."""
         await super().async_added_to_hass()
-        
+
         lang = self.hass.config.language
         translations = await translation.async_get_translations(self.hass, lang, "entity", [DOMAIN])
-        
+
         base_path = f"component.{DOMAIN}.entity.switch.mac_rule.state_attributes"
         mapping = {
             "every_week": f"{base_path}.schedule.state.every_week",
@@ -75,45 +77,45 @@ class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
             "all_day": f"{base_path}.schedule.state.all_day",
             "permanent": f"{base_path}.expires.state.permanent",
         }
-        
+
         for key, path in mapping.items():
             if path in translations:
                 self._labels[key] = translations[path]
 
     @property
     def available(self) -> bool:
-        """规则仍在路由器上时可用；规则被删除后实体转为 unavailable."""
-        if not self.coordinator.data:
+        """规则仍在路由器上且协调器刷新成功时可用."""
+        if not super().available:
             return False
-        rules = self.coordinator.data.get("security", {}).get("mac_rules", {})
+        rules = (self.coordinator.data or {}).get("security", {}).get("mac_rules", {})
         return self._rule_id in rules
 
     @property
     def name(self) -> str | None:
         """从数据中获取规则名称 (tagname)."""
-        rule = self.coordinator.data.get("security", {}).get("mac_rules", {}).get(self._rule_id, {})
+        rule = (self.coordinator.data or {}).get("security", {}).get("mac_rules", {}).get(self._rule_id, {})
         return rule.get("tagname")
 
     @property
     def is_on(self) -> bool:
         """获取当前规则状态."""
-        rule = self.coordinator.data.get("security", {}).get("mac_rules", {}).get(self._rule_id, {})
+        rule = (self.coordinator.data or {}).get("security", {}).get("mac_rules", {}).get(self._rule_id, {})
         return rule.get("enabled") == "yes"
 
     async def async_turn_on(self, **kwargs: Any) -> None:
         """开启规则."""
-        await self.coordinator.api.toggle_mac_rule(int(self._rule_id), True)
+        await self.coordinator.api.async_toggle_mac_rule(int(self._rule_id), True)
         await self.coordinator.async_request_refresh()
 
     async def async_turn_off(self, **kwargs: Any) -> None:
         """关闭规则."""
-        await self.coordinator.api.toggle_mac_rule(int(self._rule_id), False)
+        await self.coordinator.api.async_toggle_mac_rule(int(self._rule_id), False)
         await self.coordinator.async_request_refresh()
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
         """返回详细属性."""
-        rule = self.coordinator.data.get("security", {}).get("mac_rules", {}).get(self._rule_id, {})
+        rule = (self.coordinator.data or {}).get("security", {}).get("mac_rules", {}).get(self._rule_id, {})
         if not rule:
             return {}
 
