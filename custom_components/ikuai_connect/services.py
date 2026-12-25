@@ -8,6 +8,8 @@ import homeassistant.util.dt as dt_util
 
 from .const import DOMAIN, LOGGER
 from .coordinator import IkuaiCoordinator
+from .helpers import normalize_mac
+
 
 def _get_coordinator(hass: HomeAssistant, device_id: str | None = None) -> IkuaiCoordinator:
     """根据 device_id 获取对应 coordinator，未指定时自动选择唯一 entry."""
@@ -64,11 +66,11 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     # ---获取特定设备的协议分布---
     async def async_get_protocol_stats(call: ServiceCall) -> ServiceResponse:
         coordinator = _get_coordinator(hass, call.data.get("device_id"))
-        mac = call.data["mac"].lower().replace("-", ":")
+        mac = normalize_mac(call.data["mac"])
         ip = call.data.get("ip")
 
         if not ip:
-            client_info = coordinator.data.get("clients", {}).get(mac)
+            client_info = (coordinator.data or {}).get("clients", {}).get(mac)
             if client_info:
                 ip = client_info.get("ip_addr")
 
@@ -131,7 +133,7 @@ async def async_setup_services(hass: HomeAssistant) -> None:
     # ---添加 MAC 访问控制规则---
     async def async_add_mac_rule(call: ServiceCall) -> None:
         coordinator = _get_coordinator(hass, call.data.get("device_id"))
-        mac = call.data["mac"].lower().replace("-", ":")
+        mac = normalize_mac(call.data["mac"])
         payload = {
             "mac": mac,
             "enabled": "yes",
