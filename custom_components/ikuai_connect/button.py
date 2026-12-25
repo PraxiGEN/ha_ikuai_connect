@@ -118,8 +118,10 @@ class IkuaiButton(CoordinatorEntity[IkuaiCoordinator], ButtonEntity):
         translations = await translation.async_get_translations(
             self.hass, lang, "services", [DOMAIN]
         )
-        
-        msg_key = f"component.{DOMAIN}.services.{action}.description"
+
+        # 通知翻译键与按钮 action_type 不同名（reboot_main → reboot）
+        key = "reboot" if action == "reboot_main" else action
+        msg_key = f"component.{DOMAIN}.services.{key}.description"
         message = translations.get(msg_key, f"Action {action} completed.")
 
         await self.hass.services.async_call(
