@@ -6,8 +6,10 @@ import time
 from typing import Any
 
 from homeassistant.const import CONF_NAME
+from homeassistant.exceptions import ConfigEntryAuthFailed
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 from homeassistant.helpers.device_registry import ChildDeviceInfo, DeviceInfo
+from .api import IkuaiAuthError
 from .helpers import extract_name_from_label, normalize_mac
 from .const import (
     DOMAIN,
@@ -57,8 +59,13 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     async def _async_update_data(self) -> dict[str, Any]:
         """抓取并清洗数据."""
         try:
-            # 异步并发抓取所有端点的数据
-            results = await self.api.get_all_data()
+            # 异步并发抓取所有端点的数据（按 key 返回，无顺序耦合）
+            raw_results = await self.api.get_all_data()
+
+            # 认证失效必须在 _safe() 之前截获，否则会被降级为空数据、永远无法触发 reauth
+            for result in raw_results.values():
+                if isinstance(result, IkuaiAuthError):
+                    raise ConfigEntryAuthFailed(str(result)) from result
 
             # ---安全解包：将异常/非字典结果降级为空字典，避免 AttributeError 拖垮整体更新---
             def _safe(result):
@@ -67,31 +74,26 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     return {}
                 return result if isinstance(result, dict) else {}
 
-            results = [_safe(r) for r in results]
+            results = {key: _safe(value) for key, value in raw_results.items()}
 
-            # --- 正确解包变量 (顺序必须与 api.py 完全一致) ---
-            (
-                sys_res,            # 0 系统信息（get_system_info）
-                clients_res,        # 1 终端列表（get_lan_devices）
-                wifi_stats_res,     # 2 无线统计（get_wifi_stats）
-                wifi_score_res,     # 3 无线评分（get_wifi_score）
-                v6_res,             # 4 IPv6 流量（get_v6_traffic）
-
-                iface_status_res,   # 5 线路状态（get_iface_status）
-                msg_center_res,     # 6 消息中心（get_message_center）
-                presence_log_res,   # 7 上下线日志（get_offline_history）
-                ddns_log_res,      # 8 DDNS 日志（get_ddns_logs）
-                wireless_log_res,  # 9 无线日志（get_wireless_logs）
-
-                system_log_res,    # 10 系统日志（get_system_logs）
-
-                mac_mode_res,       # 11 MAC 模式（get_mac_mode）
-                mac_rules_res,      # 11 MAC 规则（get_mac_rules）
-                backup_res,         # 12 备份列表（get_backup_list）
-                up_info_res,        # 13 升级信息（get_upgrade_info）
-                up_status_res,      # 14 升级状态（get_upgrade_status）
-                disks_res           # 15 磁盘信息（get_disks）
-            ) = results
+            # --- 按 key 取值（与 api.py 的 _DATA_ENDPOINTS 对应） ---
+            sys_res = results["system_info"]
+            clients_res = results["lan_devices"]
+            wifi_stats_res = results["wifi_stats"]
+            wifi_score_res = results["wifi_score"]
+            v6_res = results["v6_traffic"]
+            iface_status_res = results["iface_status"]
+            msg_center_res = results["message_center"]
+            presence_log_res = results["presence_logs"]
+            ddns_log_res = results["ddns_logs"]
+            wireless_log_res = results["wireless_logs"]
+            system_log_res = results["system_logs"]
+            mac_mode_res = results["mac_mode"]
+            mac_rules_res = results["mac_rules"]
+            backup_res = results["backup_list"]
+            up_info_res = results["upgrade_info"]
+            up_status_res = results["upgrade_status"]
+            disks_res = results["disks"]
 
             # ---基础元数据提取 --- 包括主机名、系统版本、硬件版本等 (供设备信息使用)
             sysinfo = sys_res.get("sysinfo", {}) if isinstance(sys_res, dict) else {}
@@ -492,6 +494,9 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     "messages": new_messages
                 }
             }
+        except ConfigEntryAuthFailed:
+            # 认证失效：直接上抛触发 HA reauth，不得被二次包装为 UpdateFailed
+            raise
         except Exception as err:
             LOGGER.exception("iKuai Coordinator 数据清洗关键错误")
             raise UpdateFailed(f"API 错误: {err}") from err
