@@ -10,25 +10,33 @@
           "token": "个人 API 令牌 (Token)"
         }
       },
-      "reconfigure": {
-        "title": "重新配置 iKuai 连接",
-        "description": "更新当前集成的连接地址或令牌信息。",
-        "data": {
-          "host": "主机地址",
-          "token": "个人 API 令牌 (Token)"
-        }
+    "reconfigure": {
+      "title": "重新配置 iKuai 连接",
+      "description": "更新当前集成的连接地址或令牌信息。",
+      "data": {
+        "host": "主机地址",
+        "token": "个人 API 令牌 (Token)"
       }
     },
+    "reauth_confirm": {
+      "title": "重新认证 iKuai 连接",
+      "description": "API 令牌已失效或过期，请输入新的个人 API 令牌。",
+      "data": {
+        "token": "个人 API 令牌 (Token)"
+      }
+    }
+  },
     "error": {
       "cannot_connect": "无法连接到 iKuai，请检查地址、令牌以及是否开启了 HTTPS 服务。",
       "invalid_auth": "令牌无效，请确保该令牌在爱快后台拥有足够的接口权限。",
       "name_exists": "该集成名称已在使用中，请换一个名字。",
       "unknown": "发生未知错误。"
     },
-    "abort": {
-      "already_configured": "该 iKuai 路由器已配置过。",
-      "reconfigure_successful": "重新配置成功。"
-    }
+  "abort": {
+    "already_configured": "该 iKuai 路由器已配置过。",
+    "reconfigure_successful": "重新配置成功。",
+    "reauth_successful": "认证信息已成功更新。"
+  }
   },
   "options": {
     "step": {

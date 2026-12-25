@@ -10,25 +10,33 @@
           "token": "Personal API Token"
         }
       },
-      "reconfigure": {
-        "title": "Reconfigure iKuai Connection",
-        "description": "Update the connection address or token for the current integration.",
-        "data": {
-          "host": "Host Address",
-          "token": "Personal API Token"
-        }
+    "reconfigure": {
+      "title": "Reconfigure iKuai Connection",
+      "description": "Update the connection address or token for the current integration.",
+      "data": {
+        "host": "Host Address",
+        "token": "Personal API Token"
       }
     },
+    "reauth_confirm": {
+      "title": "Re-authenticate iKuai Connection",
+      "description": "The API token is invalid or expired. Please enter a new personal API token.",
+      "data": {
+        "token": "Personal API Token"
+      }
+    }
+  },
     "error": {
       "cannot_connect": "Unable to connect to iKuai. Please check the address, token, and whether HTTPS is enabled.",
       "invalid_auth": "Invalid token. Please ensure the token has sufficient API permissions in the iKuai backend.",
       "name_exists": "This integration name is already in use. Please choose another name.",
       "unknown": "An unknown error occurred."
     },
-    "abort": {
-      "already_configured": "This iKuai router is already configured.",
-      "reconfigure_successful": "Reconfiguration successful."
-    }
+  "abort": {
+    "already_configured": "This iKuai router is already configured.",
+    "reconfigure_successful": "Reconfiguration successful.",
+    "reauth_successful": "Authentication updated successfully."
+  }
   },
   "options": {
     "step": {
