@@ -7,11 +7,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from .api import IkuaiAPI
-from .const import DOMAIN, LOGGER, PLATFORMS, DEFAULT_SCAN_INTERVAL
+from .const import DOMAIN, PLATFORMS, DEFAULT_SCAN_INTERVAL
 from .coordinator import IkuaiCoordinator
+from .migration import migrate_entry_to_gwid
 from .services import async_setup_services, async_unload_services
 
 type IkuaiConfigEntry = ConfigEntry[IkuaiCoordinator]
+
 
 async def async_setup_entry(hass: HomeAssistant, entry: IkuaiConfigEntry) -> bool:
     """设置集成入口."""
@@ -30,10 +32,13 @@ async def async_setup_entry(hass: HomeAssistant, entry: IkuaiConfigEntry) -> boo
     await coordinator.async_config_entry_first_refresh()
     entry.runtime_data = coordinator
 
+    # 存量条目 unique_id 与设备标识 host → gwid（entry_id 不变，实体 uid 不重建）
+    migrate_entry_to_gwid(hass, entry, coordinator.gwid)
+
     # 父设备必须先于子设备注册：ChildDeviceInfo 的 parent_device_id 是运行时 id
     coordinator.parent_device_id = dr.async_get(hass).async_get_or_create(
         config_entry_id=entry.entry_id,
-        identifiers={(DOMAIN, coordinator.host)},
+        identifiers={(DOMAIN, coordinator.gwid)},
     ).id
 
     # 注册集成级服务（单例，仅注册一次）
@@ -42,6 +47,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: IkuaiConfigEntry) -> boo
     await hass.config_entries.async_forward_entry_setups(entry, PLATFORMS)
     # 选项流为 OptionsFlowWithReload，流结束自动 reload，不可再注册 update_listener。
     return True
+
 
 async def async_unload_entry(hass: HomeAssistant, entry: IkuaiConfigEntry) -> bool:
     """卸载集成."""
