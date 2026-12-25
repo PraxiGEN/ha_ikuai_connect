@@ -19,6 +19,7 @@ from .const import (
     DEFAULT_OFFLINE_GRACE_PERIOD,
 )
 
+
 def _kb_to_mb(value: Any) -> float | None:
     """(单位 KB) 转换为 MB (保留 1 位小数)."""
     if value is None:
@@ -28,6 +29,7 @@ def _kb_to_mb(value: Any) -> float | None:
     except (TypeError, ValueError):
         return None
 
+
 def _bytes_to_gb(value: Any) -> float | None:
     """(Bytes) 转换为 GB (十进制, 1 GB = 10^9 字节, 保留 2 位小数)."""
     if value is None:
@@ -36,6 +38,7 @@ def _bytes_to_gb(value: Any) -> float | None:
         return round(float(value) / 1_000_000_000, 2)
     except (TypeError, ValueError):
         return None
+
 
 class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
     """处理 OpenAPI 数据清洗."""
@@ -159,7 +162,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 },
                 "connection_count": int(stream.get("connect_num", 0)),
                 "connect_detail": {
-                    "tcp": stream.get("tcp_connect_num"), "udp": stream.get("udp_connect_num"), 
+                    "tcp": stream.get("tcp_connect_num"), "udp": stream.get("udp_connect_num"),
                     "icmp": stream.get("icmp_connect_num"), "ipv6": v6_total["conn"]
                 },
                 "upload": int(stream.get("upload", 0)), "download": int(stream.get("download", 0)),
@@ -210,13 +213,13 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             if isinstance(clients_res, dict):
                 for c in clients_res.get("data", []):
                     if "mac" not in c: continue
-                    
+
                     mac_l = normalize_mac(c["mac"])
-                    
+
                     fallback_name = (
-                        c.get("termname") 
-                        or c.get("client_model") 
-                        or extract_name_from_label(c.get("comment")) 
+                        c.get("termname")
+                        or c.get("client_model")
+                        or extract_name_from_label(c.get("comment"))
                         or f"Client {mac_l.replace(':', '')[-4:]}"
                     )
                     c["display_name"] = fallback_name
@@ -224,7 +227,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
 
             previous_clients = self.data.get("clients", {}) if self.data and isinstance(self.data, dict) else {}
             final_clients_map = {}
-            
+
             for mac_lower, device_conf in tracker_config.items():
                 if mac_lower in api_online_map:
                     self._last_seen[mac_lower] = now
@@ -234,11 +237,11 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                     elapsed = now - last_seen_ts
                     # per-device buffer 覆盖全局值；两者均以分钟为单位，×60 转秒
                     dev_grace = device_conf.get("buffer", grace_minutes) * 60
-                    
+
                     if elapsed < dev_grace:
                         # 沿用缓存数据，如果没有则创建一个带基本名称的字典
                         final_clients_map[mac_lower] = previous_clients.get(
-                            mac_lower, 
+                            mac_lower,
                             {"mac": mac_lower, "ip_addr": "unknown", "offline_buffering": True}
                         )
                     else:
@@ -299,25 +302,25 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             # ---系统维护管理子设备---
             # ---日志---
             def get_new_events(res_data, last_id_attr):
-                if not isinstance(res_data, dict): 
+                if not isinstance(res_data, dict):
                     return [], getattr(self, last_id_attr)
-                
+
                 # ---兼容嵌套结构 ---
                 data_list = res_data.get("data")
                 if data_list is None:
                     data_list = res_data.get("results", {}).get("data", [])
-                
-                if not data_list: 
+
+                if not data_list:
                     return [], getattr(self, last_id_attr)
-                
+
                 curr_max_id = data_list[0].get("id", 0)
                 last_id = getattr(self, last_id_attr)
-                
+
                 # 冷启动：激活最新一条
                 if last_id is None:
                     setattr(self, last_id_attr, curr_max_id - 1)
                     last_id = curr_max_id - 1
-                
+
                 new_items = []
                 if curr_max_id > last_id:
                     # 只取比上次记录 ID 更大的新数据
@@ -370,7 +373,7 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
                 if b_info:
                     top = sorted(b_info, key=lambda x: x.get("timestamp", 0), reverse=True)[0]
                     latest_backup = {"latest_filename": top.get("filename"), "detail": {"backtype": top.get("backtype"), "filesize": top.get("filesize"), "version": top.get("version")}}
-            
+
             # 升级信息中提取当前版本、最新版本、升级日志等，并根据状态码判断是否正在升级或可升级
             up_data = up_info_res.get("data", {}) if isinstance(up_info_res, dict) else {}
             up_stat_info = up_status_res.get("auto_upgrade", {}) if isinstance(up_status_res, dict) else {}
@@ -500,12 +503,12 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
         except Exception as err:
             LOGGER.exception("iKuai Coordinator 数据清洗关键错误")
             raise UpdateFailed(f"API 错误: {err}") from err
-      
-    # 主设备        
+
+    # 主设备
     @property
     def device_info(self) -> DeviceInfo:
         return DeviceInfo(
-            identifiers={(DOMAIN, self.host)},
+            identifiers={(DOMAIN, self.gwid)},
             name=self.config_entry.data.get(CONF_NAME),
             manufacturer="iKuai",
             model="iKuai Router",
@@ -513,30 +516,30 @@ class IkuaiCoordinator(DataUpdateCoordinator[dict[str, Any]]):
             hw_version=self._hw_version,
             configuration_url=self.host,
         )
-    
-    # 接口管理子设备    
+
+    # 接口管理子设备
     @property
     def iface_mgmt_device_info(self) -> ChildDeviceInfo:
         return ChildDeviceInfo(
-            identifiers={(DOMAIN, f"{self.host}_iface_mgmt")},
+            identifiers={(DOMAIN, f"{self.gwid}_iface_mgmt")},
             name="接口监控",
             parent_device_id=self.parent_device_id,
         )
-     
+
     # 定义安全管理子设备
     @property
     def security_device_info(self) -> ChildDeviceInfo:
         return ChildDeviceInfo(
-            identifiers={(DOMAIN, f"{self.host}_security")},
+            identifiers={(DOMAIN, f"{self.gwid}_security")},
             name="安全中心",
             parent_device_id=self.parent_device_id,
         )
 
-    # 升级与备份管理子设备    
+    # 升级与备份管理子设备
     @property
     def maintenance_device_info(self) -> ChildDeviceInfo:
         return ChildDeviceInfo(
-            identifiers={(DOMAIN, f"{self.host}_maintenance")},
+            identifiers={(DOMAIN, f"{self.gwid}_maintenance")},
             name="系统维护",
             parent_device_id=self.parent_device_id,
         )
