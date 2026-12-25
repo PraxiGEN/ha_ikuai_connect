@@ -15,10 +15,11 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN, LOGGER
 from .coordinator import IkuaiCoordinator
 
+
 @dataclass(frozen=True, kw_only=True)
 class IkuaiButtonEntityDescription(ButtonEntityDescription):
     """描述按钮动作."""
-    action_type: str 
+    action_type: str
 
 # 按钮实体定义
 BUTTON_TYPES: Final[tuple[IkuaiButtonEntityDescription, ...]] = (
@@ -47,6 +48,7 @@ BUTTON_TYPES: Final[tuple[IkuaiButtonEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -61,6 +63,7 @@ async def async_setup_entry(
         for description in BUTTON_TYPES
     )
 
+
 class IkuaiButton(CoordinatorEntity[IkuaiCoordinator], ButtonEntity):
     """iKuai 统一按钮实现 (支持主设备与维护子设备)."""
 
@@ -68,8 +71,8 @@ class IkuaiButton(CoordinatorEntity[IkuaiCoordinator], ButtonEntity):
     _attr_has_entity_name = True
 
     def __init__(
-        self, 
-        coordinator: IkuaiCoordinator, 
+        self,
+        coordinator: IkuaiCoordinator,
         description: IkuaiButtonEntityDescription
     ) -> None:
         """Initialize."""

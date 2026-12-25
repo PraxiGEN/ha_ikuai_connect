@@ -12,6 +12,7 @@ from .const import DOMAIN
 # 在诊断导出中必须遮蔽的敏感配置键（避免凭证泄露）
 _TO_REDACT_KEYS = {"token", "password", "secret"}
 
+
 def _redact_entry_data(entry: ConfigEntry) -> dict[str, Any]:
     """复制 config entry 数据并遮蔽敏感字段（如 API token）。 """
     data = dict(entry.data)
@@ -29,6 +30,7 @@ def _redact_entry_data(entry: ConfigEntry) -> dict[str, Any]:
         "data": data,
         "options": options,
     }
+
 
 def _slice_by_device(coordinator: Any, device: DeviceEntry) -> dict[str, Any]:
     """按设备 identifier 截取 ``coordinator.data`` 中与该设备相关的切片.
@@ -73,6 +75,7 @@ def _slice_by_device(coordinator: Any, device: DeviceEntry) -> dict[str, Any]:
     # 无法识别 → 回退全量
     return data
 
+
 async def async_get_config_entry_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry
 ) -> dict[str, Any]:
@@ -82,6 +85,7 @@ async def async_get_config_entry_diagnostics(
         "config_entry": _redact_entry_data(entry),
         "data": coordinator.data or {},
     }
+
 
 async def async_get_device_diagnostics(
     hass: HomeAssistant, entry: ConfigEntry, device: DeviceEntry

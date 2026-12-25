@@ -39,6 +39,7 @@ def _get_coordinator(hass: HomeAssistant, device_id: str | None = None) -> Ikuai
         "存在多个路由器配置，请通过 device_id 指定目标设备"
     )
 
+
 async def async_setup_services(hass: HomeAssistant) -> None:
     """注册集成级服务（仅注册一次）。"""
     if hass.services.has_service(DOMAIN, "call_api_service"):

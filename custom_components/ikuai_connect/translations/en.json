@@ -321,7 +321,7 @@
       }
     },
     "select": {
-      "mac_acl_mode": { 
+      "mac_acl_mode": {
         "name": "Global Access Control Mode",
         "state": {
           "whitelist": "Whitelist Mode (Allow)",

@@ -26,6 +26,7 @@ UPDATE_DESCRIPTIONS: Final[tuple[UpdateEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: IkuaiConfigEntry,
@@ -37,6 +38,7 @@ async def async_setup_entry(
         IkuaiUpdateEntity(coordinator, description)
         for description in UPDATE_DESCRIPTIONS
     )
+
 
 class IkuaiUpdateEntity(CoordinatorEntity[IkuaiCoordinator], UpdateEntity):
     """iKuai 固件更新实体。"""

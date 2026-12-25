@@ -11,6 +11,7 @@ from .const import CONF_TRACKER_CONFIG
 from .coordinator import IkuaiCoordinator
 from .helpers import normalize_mac
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -29,11 +30,12 @@ async def async_setup_entry(
 
     async_add_entities(new_entities, True)
 
+
 class IkuaiTracker(CoordinatorEntity[IkuaiCoordinator], BaseScannerEntity):
     """iKuai 终端追踪实体（连接型：state 由 is_connected 推导 home/not_home）."""
 
     _attr_has_entity_name = True
-    _attr_translation_key = "ikuai_tracker" 
+    _attr_translation_key = "ikuai_tracker"
 
     def __init__(self, coordinator: IkuaiCoordinator, mac: str, config: dict, uid: str) -> None:
         """Initialize."""
@@ -60,7 +62,7 @@ class IkuaiTracker(CoordinatorEntity[IkuaiCoordinator], BaseScannerEntity):
         """返回精简后的物理属性."""
         if not self.coordinator.data:
             return {}
-        
+
         client = self.coordinator.data.get("clients", {}).get(self._mac, {})
         if not client:
             return {"mac_address": self._mac}

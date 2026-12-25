@@ -16,6 +16,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN, LOGGER
 from .coordinator import IkuaiCoordinator
 
+
 @dataclass(frozen=True, kw_only=True)
 class IkuaiEventEntityDescription(EventEntityDescription):
     """描述 iKuai 事件实体."""
@@ -53,6 +54,7 @@ EVENT_TYPES: Final[tuple[IkuaiEventEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -61,6 +63,7 @@ async def async_setup_entry(
     """Set up iKuai event entities."""
     coordinator: IkuaiCoordinator = entry.runtime_data
     async_add_entities(IkuaiEvent(coordinator, desc) for desc in EVENT_TYPES)
+
 
 class IkuaiEvent(EventEntity, CoordinatorEntity[IkuaiCoordinator]):
     """iKuai 固定事件模型实现."""

@@ -9,10 +9,10 @@ DOMAIN: Final = "ikuai_connect"
 LOGGER = logging.getLogger(__package__)
 # 定义受支持的平台
 PLATFORMS: Final = [
-    Platform.SENSOR, 
-    Platform.DEVICE_TRACKER, 
-    Platform.BUTTON, 
-    Platform.EVENT, 
+    Platform.SENSOR,
+    Platform.DEVICE_TRACKER,
+    Platform.BUTTON,
+    Platform.EVENT,
     Platform.SELECT,
     Platform.SWITCH,
     Platform.UPDATE,

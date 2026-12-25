@@ -13,6 +13,7 @@ from homeassistant.helpers.update_coordinator import CoordinatorEntity
 from .const import DOMAIN
 from .coordinator import IkuaiCoordinator
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -41,6 +42,7 @@ async def async_setup_entry(
     _async_manage_entities()
     entry.async_on_unload(coordinator.async_add_listener(_async_manage_entities))
 
+
 class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
     """动态 MAC 规则开关类."""
 
@@ -64,10 +66,10 @@ class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
     async def async_added_to_hass(self) -> None:
         """当实体被添加至系统时加载本地化语言."""
         await super().async_added_to_hass()
-        
+
         lang = self.hass.config.language
         translations = await translation.async_get_translations(self.hass, lang, "entity", [DOMAIN])
-        
+
         base_path = f"component.{DOMAIN}.entity.switch.mac_rule.state_attributes"
         mapping = {
             "every_week": f"{base_path}.schedule.state.every_week",
@@ -75,7 +77,7 @@ class IkuaiMacRuleSwitch(CoordinatorEntity[IkuaiCoordinator], SwitchEntity):
             "all_day": f"{base_path}.schedule.state.all_day",
             "permanent": f"{base_path}.expires.state.permanent",
         }
-        
+
         for key, path in mapping.items():
             if path in translations:
                 self._labels[key] = translations[path]

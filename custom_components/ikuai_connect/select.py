@@ -24,16 +24,17 @@ SELECT_TYPES: Final[tuple[SelectEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
-    hass: HomeAssistant, 
-    entry: ConfigEntry, 
+    hass: HomeAssistant,
+    entry: ConfigEntry,
     async_add_entities: AddEntitiesCallback
 ) -> None:
     """Set up iKuai Connect select entities."""
     coordinator: IkuaiCoordinator = entry.runtime_data
-    
+
     async_add_entities(
-        IkuaiMacModeSelect(coordinator, description) 
+        IkuaiMacModeSelect(coordinator, description)
         for description in SELECT_TYPES
     )
 
@@ -45,8 +46,8 @@ class IkuaiMacModeSelect(CoordinatorEntity[IkuaiCoordinator], SelectEntity):
     _attr_has_entity_name = True
 
     def __init__(
-        self, 
-        coordinator: IkuaiCoordinator, 
+        self,
+        coordinator: IkuaiCoordinator,
         description: SelectEntityDescription
     ) -> None:
         """Initialize."""
