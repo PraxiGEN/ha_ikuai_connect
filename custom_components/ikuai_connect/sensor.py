@@ -28,11 +28,13 @@ from homeassistant.helpers.entity import EntityCategory
 from .const import DOMAIN
 from .coordinator import IkuaiCoordinator
 
+
 @dataclass(frozen=True, kw_only=True)
 class IkuaiSensorEntityDescription(SensorEntityDescription):
     """自定义描述符：增加数据提取和属性提取函数."""
     value_fn: Callable[[dict[str, Any]], Any] | None = None
     attr_fn: Callable[[dict[str, Any]], dict[str, Any]] | None = None
+
 
 def _short_version(raw: Any) -> Any:
     """从版本串中提取短版本号。
@@ -359,6 +361,7 @@ DISK_SENSORS: Final[tuple[IkuaiSensorEntityDescription, ...]] = (
     ),
 )
 
+
 async def async_setup_entry(
     hass: HomeAssistant,
     entry: ConfigEntry,
@@ -432,6 +435,7 @@ async def async_setup_entry(
 
     async_add_entities(entities, True)
 
+
 class IkuaiSystemSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
     """主设备负载传感器."""
     entity_description: IkuaiSensorEntityDescription
@@ -453,6 +457,7 @@ class IkuaiSystemSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
         if not self.coordinator.data or not self.entity_description.attr_fn:
             return {}
         return self.entity_description.attr_fn(self.coordinator.data)
+
 
 class IkuaiIfaceSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
     """网络接口监控传感器 (子设备)."""
@@ -482,6 +487,7 @@ class IkuaiIfaceSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
         iface_data = self.coordinator.data.get("interfaces", {}).get(self._iface_name, {})
         return self.entity_description.attr_fn(iface_data)
 
+
 class IkuaiWanBalanceSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
     """多 WAN 负载均衡快照（接口监控子设备，诊断类）."""
     entity_description: IkuaiSensorEntityDescription
@@ -503,6 +509,7 @@ class IkuaiWanBalanceSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
         if not self.coordinator.data or not self.entity_description.attr_fn:
             return {}
         return self.entity_description.attr_fn(self.coordinator.data)
+
 
 class IkuaiMaintenanceSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
     """升级与备份管理 (子设备)."""
@@ -526,6 +533,7 @@ class IkuaiMaintenanceSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
             return {}
         return self.entity_description.attr_fn(self.coordinator.data)
 
+
 class IkuaiDiskSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
     """磁盘管理传感器."""
     entity_description: IkuaiSensorEntityDescription
@@ -535,13 +543,13 @@ class IkuaiDiskSensor(CoordinatorEntity[IkuaiCoordinator], SensorEntity):
         super().__init__(coordinator)
         self.entity_description = description
         self._disk_id = disk_id
-        
+
         disk_data = coordinator.data["disks"].get(disk_id, {})
         model = disk_data.get("base_info", {}).get("model", disk_id)
-        
+
         self._attr_unique_id = f"{coordinator.gwid}_disk_{disk_id}_{description.key}"
         self._attr_device_info = ChildDeviceInfo(
-            identifiers={(DOMAIN, f"{coordinator.host}_disk_{disk_id}")},
+            identifiers={(DOMAIN, f"{coordinator.gwid}_disk_{disk_id}")},
             name=f"存储: {model}",
             parent_device_id=coordinator.parent_device_id,
         )
