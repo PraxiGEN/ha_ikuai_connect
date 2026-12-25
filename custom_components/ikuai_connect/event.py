@@ -80,8 +80,8 @@ class IkuaiEvent(EventEntity, CoordinatorEntity[IkuaiCoordinator]):
         self._registered_types = {"message", "online", "offline", "ddns", "wifi"}
         self._attr_event_types = list(self._registered_types)
 
-        # 查重集合
-        self._seen_event_ids: set[str] = set()
+        # 查重集合（dict 保序：裁剪时保留最近一条）
+        self._seen_event_ids: dict[str, None] = {}
 
     async def async_added_to_hass(self) -> None:
         """实体加入系统，处理初次同步."""
@@ -122,7 +122,10 @@ class IkuaiEvent(EventEntity, CoordinatorEntity[IkuaiCoordinator]):
     def _handle_messages(self, items: Iterable[dict[str, Any]]) -> bool:
         has_fired = False
         for item in items:
-            event_id = f"m_{item.get('id')}"
+            # 消息中心条目无 id，改用与 coordinator 一致的内容签名去重
+            event_id = "m_" + "|".join(
+                str(item.get(k)) for k in ("type", "title", "detail")
+            )
             if self._is_duplicate(event_id):
                 continue
 
@@ -236,7 +239,8 @@ class IkuaiEvent(EventEntity, CoordinatorEntity[IkuaiCoordinator]):
         """查重逻辑."""
         if event_id in self._seen_event_ids:
             return True
-        self._seen_event_ids.add(event_id)
+        self._seen_event_ids[event_id] = None
         if len(self._seen_event_ids) > 1000:
-            self._seen_event_ids = set(list(self._seen_event_ids)[-500:])
+            recent = list(self._seen_event_ids)[-500:]
+            self._seen_event_ids = dict.fromkeys(recent)
         return False
